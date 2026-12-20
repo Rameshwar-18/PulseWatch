@@ -31,7 +31,7 @@ Run `npx vercel dev --local` from the repository root to test [Vercel Services](
 
 ### Schedule checks
 
-The [production workflow](../.github/workflows/monitor.yml) runs every five minutes on the default branch. Each job requests a short-lived GitHub OIDC token and sends it to the Vercel API. It needs no deployment credentials or database access. [The API](../server/src/monitoring/githubSchedule.js) validates GitHub's signature, issuer, expiration, audience, repository and owner IDs, branch, workflow and event. This trust is limited to this production deployment. Forks need their own trust configuration or a separate scheduler.
+The [production workflow](../.github/workflows/monitor.yml) is scheduled every five minutes on the default branch. Each job requests a short-lived GitHub OIDC token and sends it to the Vercel API. It needs no deployment credentials or database access. [The API](../server/src/monitoring/githubSchedule.js) validates GitHub's signature, issuer, expiration, audience, repository and owner IDs, branch, workflow and event. This trust is limited to this production deployment. Forks need their own trust configuration or a separate scheduler.
 
 Check **Actions → PulseWatch monitoring** for recent runs. GitHub [can delay or drop runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) and disables public schedules after 60 days of repository inactivity. Use **Run workflow** on main to check due monitors. The database prevents duplicate claims. A faster check interval needs a scheduler or worker running at least that often.
 
