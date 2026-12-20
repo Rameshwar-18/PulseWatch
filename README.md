@@ -96,7 +96,7 @@ For deployment, serve the built app and API on one HTTPS origin and set `NODE_EN
 
 Stop the development servers before running the built app on the same port. Run `npm run build` before `npm start` and after changing the client.
 
-On [Vercel](docs/deployment.md#vercel), import the repository root. React builds to `client/dist` and the Node function handles `/api/v1`. Configure a scheduler to call the protected monitoring endpoint every minute. Deploying the web app alone leaves checks pending.
+On [Vercel](docs/deployment.md#vercel), import the repository root as a multi-service project. The Express service `server` handles `/api/*` and the Vite service `client` serves the site on the same domain. Configure a scheduler to call the protected monitoring endpoint every minute. Deploying the web app alone leaves checks pending.
 
 For a standalone server, run `npm start` and `npm run worker` as separate processes with the same server settings. Both need access to MongoDB. The worker uses transactions, so use Atlas or a local replica set. In production set `NODE_ENV=production` and configure at least one approved HTTPS endpoint. Keep the worker host awake and connected.
 

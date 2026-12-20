@@ -1,14 +1,20 @@
-import { readConfig } from '../server/src/config/env.js'
-import { openRuntime } from '../server/src/runtime.js'
+import express from 'express'
+import { readConfig } from './src/config/env.js'
+import { openRuntime } from './src/runtime.js'
 
 // # Vercel terminates HTTPS before forwarding to Node. Production settings
 // keep cookies secure and exclude all local development probe targets.
 async function initialize() {
   const env = process.env
-  const config = readConfig({ ...env, NODE_ENV: 'production', TRUST_PROXY: '1' })
+  const local = env.VERCEL_ENV === 'development'
+  const config = readConfig({
+    ...env,
+    NODE_ENV: local ? 'development' : 'production',
+    TRUST_PROXY: '1',
+  })
   // # Provide a useful initial target without trusting a visitor's Host header.
   const domain = env.VERCEL_PROJECT_PRODUCTION_URL
-  if (domain && config.PROBE_TARGETS === '[]') {
+  if (!local && domain && config.PROBE_TARGETS === '[]') {
     config.PROBE_TARGETS = JSON.stringify([
       {
         id: 'pulsewatch-api',
@@ -28,7 +34,9 @@ async function initialize() {
 // # Concurrent cold requests share one initialization and one MongoDB pool.
 // A failed connection must not permanently poison this warm instance.
 let pending
-export default async function handler(req, res) {
+const app = express()
+app.disable('x-powered-by')
+app.use(async (req, res) => {
   pending ??= initialize().catch((error) => {
     pending = undefined
     console.error('PulseWatch initialization failed.', error.name)
@@ -50,4 +58,7 @@ export default async function handler(req, res) {
     return
   }
   return runtime.app(req, res)
-}
+})
+
+// # Vercel owns the listener. The standalone npm start entry stays in src/index.js.
+export default app

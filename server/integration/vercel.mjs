@@ -6,7 +6,7 @@ import test from 'node:test'
 import mongoose from 'mongoose'
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
 import request from 'supertest'
-import handler from '../../api/pulsewatch.js'
+import handler from '../index.js'
 import { openRuntime } from '../src/runtime.js'
 
 // # This file runs in its own test process. Only the disposable replica, fake
@@ -18,6 +18,7 @@ test('Vercel cold start, secure session, catalog and protected scheduler', async
     await replica.stop()
   })
   Object.assign(process.env, {
+    VERCEL_ENV: 'production',
     MONGODB_URI: '',
     SESSION_SECRET: randomUUID(),
     CRON_SECRET: randomUUID(),

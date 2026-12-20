@@ -4,10 +4,10 @@
 
 ### Import the project
 
-1. Import the GitHub repository. Use the repository root (`./`) and **Other** for the framework. Leave the install command, build command and output directory at the values in [vercel.json](../vercel.json). They are `npm ci --include=dev`, `npm run build` and `client/dist`. Use Node.js 22.19 or newer.
+1. Import the GitHub repository from the repository root (`./`) using **Vercel Services**. If the import screen is already open, refresh the multi-service configuration after pushing [vercel.json](../vercel.json). Let Vercel use the Vite and Express service defaults. Use Node.js 22.19 or newer.
 2. Set the following **Production** environment variables in Vercel. Keep the values out of Git, client code and build logs. Use separate credentials and data if you enable previews.
 3. In Atlas, allow the deployment's outbound IP addresses and give the database user read/write access to `pulsewatch`. Your laptop's access list entry only covers your own connection. Confirm you have a suitable egress configuration before deploying. Avoid opening the database to all IPs.
-4. Deploy. Redeploy after editing environment variables. The [Node function](../api/pulsewatch.js) sets production and proxy handling internally. It reuses one connection pool per warm instance.
+4. Deploy. Redeploy after editing environment variables. The [Express service](../server/index.js) sets production and proxy handling internally. It reuses one connection pool per warm instance.
 
 | Variable | Value |
 | --- | --- |
@@ -22,6 +22,12 @@ Run this twice locally to generate two independent keys. Save each value directl
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
+
+### Routing and local testing
+
+The first public rule sends `/api/*` to `server`, preserving the prefix. The `client` service serves Vite assets and falls back to `index.html` for React links such as `/dashboard` and `/status/example`. The browser calls `/api/v1` on the same origin. No server-side component calls the other service, so no [private service binding](https://vercel.com/docs/services/bindings) is needed. The monitoring targets check publicly reachable URLs.
+
+Run `npx vercel dev --local` from the repository root to test [Vercel Services](https://vercel.com/docs/services) without linking a project. Use the local URL printed by the CLI. Check `/dashboard`, `/api/v1/health` and an unknown path such as `/api/v1/missing`. The first should load the React site, the second should return API health JSON and the last should return a JSON 404. For the standalone development workflow with a separate continuous worker, use `npm run dev`.
 
 ### Schedule checks
 

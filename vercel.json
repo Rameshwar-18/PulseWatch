@@ -1,17 +1,27 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "npm ci --include=dev",
-  "buildCommand": "npm run build",
-  "outputDirectory": "client/dist",
-  "functions": {
-    "api/pulsewatch.js": {
-      "maxDuration": 60,
-      "includeFiles": "node_modules/argon2/prebuilds/linux-*/**"
+  "services": {
+    "client": {
+      "root": "client",
+      "framework": "vite",
+      "rewrites": [
+        {
+          "source": "/(login|register|account|dashboard|monitors|incidents|notifications|status-page|health)",
+          "destination": "/index.html"
+        },
+        { "source": "/monitors/:id", "destination": "/index.html" },
+        { "source": "/status/:slug", "destination": "/index.html" }
+      ]
+    },
+    "server": {
+      "root": "server",
+      "framework": "express",
+      "entrypoint": "index.js",
+      "functions": { "index.js": { "maxDuration": 60 } }
     }
   },
   "rewrites": [
-    { "source": "/api/v1/:path*", "destination": "/api/pulsewatch" },
-    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+    { "source": "/api/(.*)", "destination": { "service": "server" } },
+    { "source": "/(.*)", "destination": { "service": "client" } }
   ]
 }

@@ -2,8 +2,10 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
-// # Proxy API requests using only the server's port setting
+// # Vercel routes /api before Vite receives the request. Only the standalone
+// npm run dev workflow needs a loopback proxy and a fixed frontend port.
 export default defineConfig(({ mode }) => {
+  if (process.env.VERCEL || process.env.VERCEL_ENV) return { plugins: [react()] }
   const serverDir = fileURLToPath(new URL('../server/', import.meta.url))
   const { PORT = '4000' } = loadEnv(mode, serverDir, 'PORT')
   return {
