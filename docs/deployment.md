@@ -13,7 +13,7 @@
 | --- | --- |
 | `MONGODB_URI` | Atlas connection string for a replica set with transactions |
 | `SESSION_SECRET` | A fresh random key, at least 32 characters |
-| `CRON_SECRET` | A different random key, at least 32 characters, for the scheduler below |
+| `CRON_SECRET` | Optional for GitHub Actions. Other schedulers use a separate random secret of at least 32 characters. |
 | `MAIL_MODE` | Optional. Defaults to `preview`. For SMTP use the settings in the standalone table below. |
 | `PROBE_TARGETS` | Optional JSON array of approved targets. When omitted, the API uses the project's own health and readiness URLs from [VERCEL_PROJECT_PRODUCTION_URL](https://vercel.com/docs/environment-variables/system-environment-variables). Enable Vercel system variables or supply an explicit catalog. |
 
@@ -31,7 +31,11 @@ Run `npx vercel dev --local` from the repository root to test [Vercel Services](
 
 ### Schedule checks
 
-Configure a trusted scheduler that supports custom headers to send the following request every minute. Use the canonical production domain. Store the bearer token in the scheduler's secret settings and keep it out of URLs.
+The [production workflow](../.github/workflows/monitor.yml) runs every five minutes on the default branch. Each job requests a short-lived GitHub OIDC token and sends it to the Vercel API. It needs no deployment credentials or database access. [The API](../server/src/monitoring/githubSchedule.js) validates GitHub's signature, issuer, expiration, audience, repository and owner IDs, branch, workflow and event. This trust is limited to this production deployment. Forks need their own trust configuration or a separate scheduler.
+
+Check **Actions → PulseWatch monitoring** for recent runs. GitHub [can delay or drop runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) and disables public schedules after 60 days of repository inactivity. Use **Run workflow** on main to check due monitors. The database prevents duplicate claims. A faster check interval needs a scheduler or worker running at least that often.
+
+For a separate scheduler, configure the following request every five minutes. Store the bearer token in the scheduler's secret settings and keep it out of URLs.
 
 ```http
 POST /api/v1/jobs/tick HTTP/1.1
@@ -45,7 +49,7 @@ Each call handles up to ten due checks and one queued email. Overlapping request
 
 ### Verify the deployment
 
-Run `npm run test:vercel` for a local test with disposable MongoDB. After deployment, run `npm run verify:live -- https://your-project.vercel.app` with the real domain. Register a test account, add a one-minute monitor, close the tab and confirm two distinct timestamps appear after two scheduler calls at least a minute apart. If the API returns 503, check environment variables and Atlas access. If checks stay pending, inspect the scheduler's HTTP status and the function logs.
+Run `npm run test:vercel` for a local test with disposable MongoDB. After deployment, run `npm run verify:live -- https://your-project.vercel.app` with the real domain. Add a custom monitor, close the tab and confirm two distinct scheduled results appear. If the API returns 503, check environment variables and Atlas access. If checks stay pending, inspect the scheduler's HTTP status and the function logs.
 
 ## Standalone hosting
 

@@ -1,6 +1,6 @@
 # PulseWatch
 
-PulseWatch checks websites and APIs on a schedule and shows each signed-in user their own results. A Node.js worker checks approved endpoints every one or five minutes, even with the browser closed. MongoDB stores the schedule and results, Express serves the API, and React shows the latest HTTP status, response time and check time.
+PulseWatch checks public websites and APIs and shows each signed-in user their own results. Choose **Add monitor**, select **Website** or **API**, and enter a domain or public HTTPS health URL. Custom monitors run on a five-minute schedule even when the browser is closed. MongoDB stores results, Express runs the checks and React shows availability, response times and incidents.
 
 The [build plan](docs/pulsewatch-build-plan.md) covers the first release, architecture, API, data model and test cases.
 
@@ -96,7 +96,7 @@ For deployment, serve the built app and API on one HTTPS origin and set `NODE_EN
 
 Stop the development servers before running the built app on the same port. Run `npm run build` before `npm start` and after changing the client.
 
-On [Vercel](docs/deployment.md#vercel), import the repository root as a multi-service project. The Express service `server` handles `/api/*` and the Vite service `client` serves the site on the same domain. Configure a scheduler to call the protected monitoring endpoint every minute. Deploying the web app alone leaves checks pending.
+On [Vercel](docs/deployment.md#vercel), import the repository root as a multi-service project. The Express service `server` handles `/api/*` and the Vite service `client` serves the site on the same domain. The production GitHub Actions workflow calls the protected monitoring endpoint every five minutes. Other installations must [configure their own scheduler](docs/deployment.md#schedule-checks).
 
 For a standalone server, run `npm start` and `npm run worker` as separate processes with the same server settings. Both need access to MongoDB. The worker uses transactions, so use Atlas or a local replica set. In production set `NODE_ENV=production` and configure at least one approved HTTPS endpoint. Keep the worker host awake and connected.
 
@@ -128,12 +128,14 @@ With no monitors, choose an available endpoint to prefill the setup form. Once y
 
 ## Try monitor management
 
-1. In development, sign in and select **Add monitor**. Enter a name, select **PulseWatch API** and choose a one-minute interval. Save and wait for **Up** and an HTTP 200 result with a response time. Close the tab and leave `npm run dev` running for another minute. Reopen the list and check that the result timestamp advanced.
-2. Select **Pause**, then use the pencil button to change the name and interval. The monitor stays paused. Search for its name or select the **Paused** filter to find it.
+1. In development, sign in and choose **Add monitor**. Enter a name and a public HTTPS URL you have permission to check. Save and wait for **Up** and an HTTP 200 result. Leave `npm run dev` running for another five minutes and check that the result timestamp advanced.
+2. Select **Pause**, then use the pencil button to change the name. The monitor stays paused. Search for its name or URL, or select **Paused**.
 3. Select **Resume**. The monitor returns to pending and is due immediately. Open **Edit** in a second tab, pause in the first tab, then try to save the older edit. The app warns you and reloads the current record.
 4. Select the archive icon, then **Cancel** to keep the record. Confirming **Archive monitor** stops scheduling and removes the monitor from your list. The archived record stays in MongoDB. Adding the same endpoint again creates a separate record.
 
 ### Endpoints
+
+Custom monitors use a public domain with HTTPS on port 443. A domain without a scheme defaults to HTTPS. Use the final URL, since redirects count as failures. IP literals, private or mixed DNS results, credentials, fragments and query strings are rejected. Use a read-only path without secrets. Website and API checks both measure the HTTP status and time to response headers. They do not inspect JSON fields or page content.
 
 Development includes two local endpoints from the running Express app, **PulseWatch API** and **Database readiness**. Production excludes both. To offer other endpoints, set `PROBE_TARGETS` in `server/.env` and restart both the API and worker. Use only HTTPS endpoints you control or have permission to monitor. Replace this example with your own endpoint.
 
@@ -172,7 +174,7 @@ These routes require a signed-in session. Prefix paths with `/api/v1` and send `
 | GET /monitors/:id/checks | Return the last 20 checks, newest first, with scheduled and completion times, outcome, HTTP status, latency and error code |
 | GET /monitors/:id/checks?range=24h | Return the monitor, full-window analytics, up to three recent incidents overlapping the window and up to 20 recent checks. Accepts `1h`, `24h` or `7d`. Other ranges return 400. |
 | GET /incidents | List owned incidents, newest first, including archived monitors. Optional filters are `state` (open, resolved or interrupted), `monitorId` and `page` (starts at 1). Returns 20 entries per page and `hasMore`. |
-| POST /monitors | Create a monitor with `name` (1–80 characters), `targetId` and numeric `intervalSec` (60 or 300) |
+| POST /monitors | Send `name`, `url`, `kind` (website or api) and `intervalSec` (300). Built-in targets use `targetId` instead of `url` and `kind`. |
 | PATCH /monitors/:id | Change `name`, `intervalSec` or `enabled`. The endpoint remains fixed. |
 | DELETE /monitors/:id | Archive the monitor, clear its next check and return 204 |
 
