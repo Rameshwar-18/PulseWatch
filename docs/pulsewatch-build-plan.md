@@ -173,7 +173,7 @@ For authentication and deployment, follow [Express security guidance](https://ex
 
 ## 9. Use Code0 during real implementation
 
-Create `docs/code0-log.md` before starting. Choose 3–5 activities below and actually execute them through Code0. These are suggested prompts and checks, not completed work.
+The [Code0 development log](code0-log.md) records the five selected Git Tree reviews, their commits and verification steps. The table below preserves the original planning ideas.
 
 | Ask Code0 to help with | Verify independently |
 | --- | --- |
@@ -204,11 +204,11 @@ Protect the final review block. Cut optional alerts, hosted deployment or extra 
 
 ## 11. Release and demonstrate
 
-- [ ] If hosting, serve the built React app and Express API together. Run the worker continuously on a host that supports background processes. Configure database access, secrets, HTTPS and outbound restrictions. Track worker heartbeat separately from API health.
-- [ ] Verify a successful scheduled check with the browser closed. Restart the worker and confirm it resumes without a burst of checks. If hosting is unavailable, record the local demo and label simulated data.
-- [ ] Record a 60–90 second walkthrough using the controlled fixture. Show 200, two 503s, one incident, recovery and the public page if built. Use a development-only shorter interval and label it in the demo.
-- [ ] Replace the placeholder README with the problem, functionality, architecture diagram, stack, prerequisites, environment table, setup, run and test commands, screenshots or demo, Code0 experience, tradeoffs and known limitations. Include exact target configuration and how to run the fixture.
-- [ ] Check the repository and history for secrets and private information before publication. Confirm the public link opens signed out and the instructions work from a clean clone.
+- [x] Deploy React and Express on one [Vercel domain](https://pulsewatch-topaz.vercel.app/). Verify the built assets, MongoDB readiness and signed-out access to a protected route.
+- [ ] Confirm recurring production checks with the browser closed. The [workflow](https://github.com/Rameshwar-18/PulseWatch/actions/workflows/monitor.yml) passed on push. Confirm a run with the `schedule` event and a new check in monitor history.
+- [x] Record the [68-second walkthrough](demo/pulsewatch.mp4) with accelerated, simulated checks. It shows an HTTP 200, two HTTP 503s, one incident, recovery and the public page.
+- [x] Document setup, architecture, features, limitations, screenshots and five Code0 reviews in the [README](../README.md).
+- [x] Check tracked history for common credential patterns, confirm anonymous GitHub access and run the test suites from a clean clone. Node.js 22.19.0, npm 10.9.3 and Chrome passed 65 unit tests, four worker integration tests, three Vercel tests and one browser test.
 - [ ] Submit the repository and demo link using the confirmed channel before the deadline. The email's submission field is a placeholder, so confirm the destination early.
 - [ ] Practice explaining the request path, the worker, the incident threshold, the difference between unknown and down, the metric denominator, account isolation and one AI suggestion you corrected or verified.
 

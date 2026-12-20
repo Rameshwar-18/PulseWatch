@@ -105,14 +105,16 @@ The [live app](https://pulsewatch-topaz.vercel.app/) serves React and Express on
 
 ## Development with Code0
 
-The [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) in VS Code provided the Git Tree diff viewer for these five reviews. Code0 chat returned no usable suggestions during these sessions. Codex assisted with implementation and testing. The [development log](docs/code0-log.md) records the reviews and verification.
+Codex used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) to compare staged code and tests in Git Tree. The most useful comparisons exposed cases that the original tests would have missed. Code0 Chat did not provide usable suggestions during these sessions. Codex also assisted with implementation and testing.
 
-| Task | What the Code0 diff helped review | Independent check and outcome |
+The [development log](docs/code0-log.md) links these five reviews to their commits and explains how to repeat each check.
+
+| Task | Finding from the Git Tree review | How the result was verified |
 | --- | --- | --- |
-| Account sessions | Compared session checks with the profile update query. | Changed the password in a second session. A regression test confirms the invalidated session cannot rename the account. |
-| Monitor ownership | Compared ownership filters, unique indexes and the public response. | Tested two accounts. Pausing reserves an endpoint, archiving releases it and archived services disappear from public results. |
-| Incident history | Traced late failures and incidents spanning the start of a report. | Added tests for late results after a pause and recovery exactly at the report boundary. |
-| Search and filters | Compared the React loading state with the browser test. | Reproduced lost filters, moved them above the loading view and verified that search and status survive a failed refresh and retry. |
-| Worker and email retries | Compared lease expiry and delivery logic with integration tests. | Tested expired leases, three retry delays, the four-attempt limit and permanent mail refusals. |
+| [Profile updates](docs/code0-log.md#profile-updates) | The session could expire between authorization and a display-name update. The database write checked only the user ID. | A test invalidates the session just before the write. The revised query checks the session version, returns HTTP 401 through the API and leaves the name unchanged. |
+| [Uptime analytics](docs/code0-log.md#uptime-analytics) | A two-check test could pass even if analytics counted only the 20 results visible in the table. | Tested 20 successes, one failure and one missed check. The list and chart both showed 95.24% for the day, excluding the missed check. |
+| [Email retries](docs/code0-log.md#email-retries) | The original test covered only the first of three retry delays. | A local SMTP test advanced time by 30 seconds, two minutes and ten minutes. Temporary failures stopped after four attempts. A permanent refusal stopped after one. |
+| [Status page privacy](docs/code0-log.md#status-page-privacy) | Searching for known private values could miss a new field exposed by the public report. | Tests compare the exact public fields, then archive the two services one at a time. The final removal makes the public URL return HTTP 404. |
+| [Monitor filters](docs/code0-log.md#monitor-filters) | The browser test retried a failed refresh before applying any filters. | Reproduced the lost search, moved filter state above the loading view and verified that both the Paused filter and the search survive a retry. |
 
 [Setup and API reference](docs/reference.md) · [Deployment guide](docs/deployment.md) · [Original build plan](docs/pulsewatch-build-plan.md)
