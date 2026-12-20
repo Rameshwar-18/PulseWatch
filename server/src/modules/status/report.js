@@ -76,8 +76,9 @@ export async function statusReport({ Monitor, Check, Incident, targets }, page, 
     components: selected.map(({ monitorId, publicLabel }) => {
       const id = String(monitorId)
       const monitor = byId.get(id)
-      const status =
-        monitor.enabled && !approved.has(monitor.targetId) ? 'unknown' : displayStatus(monitor, now)
+      // # Only the identifier is needed here. Custom URLs remain private.
+      const known = monitor.targetId.startsWith('url:') || approved.has(monitor.targetId)
+      const status = monitor.enabled && !known ? 'unknown' : displayStatus(monitor, now)
       return { publicLabel, status, ...summarizeHours(results.get(id) ?? []) }
     }),
     incidents: incidents.map(({ monitorId, outcome, startedAt, endedAt }) => ({

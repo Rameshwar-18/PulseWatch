@@ -1,4 +1,6 @@
 import { Router } from 'express'
+import { rateLimit } from 'express-rate-limit'
+import { customTarget } from '../../monitoring/customTarget.js'
 import { z } from 'zod'
 import { validate } from '../../middleware/validate.js'
 import { monitorChanges, newMonitor } from './lifecycle.js'
@@ -12,7 +14,15 @@ const settings = {
   name: z.string().trim().min(1, 'Enter a monitor name.').max(80, 'Use 80 characters or fewer.'),
   intervalSec: z.literal([60, 300], { error: 'Choose 1 or 5 minutes.' }),
 }
-const createBody = z.strictObject({ ...settings, targetId: z.string().min(1).max(64) })
+const createBody = z.union([
+  z.strictObject({ ...settings, targetId: z.string().min(1).max(64) }),
+  z.strictObject({
+    name: settings.name,
+    intervalSec: z.literal(300).default(300),
+    url: z.string().trim().min(1).max(2048),
+    kind: z.enum(['website', 'api']).default('website'),
+  }),
+])
 const editBody = z
   .strictObject({ ...settings, enabled: z.boolean() })
   .partial()
@@ -26,6 +36,14 @@ export function monitorRouter(Monitor, targets, Check, Incident) {
   const router = Router()
   const catalog = targets.map(({ id, label }) => ({ id, label }))
   const approved = new Set(catalog.map(({ id }) => id))
+  const limitCreates = rateLimit({
+    windowMs: 60000,
+    limit: 12,
+    keyGenerator: (req) => String(req.user.id),
+    message: {
+      error: { code: 'RATE_LIMITED', message: 'Wait a minute before adding more monitors.' },
+    },
+  })
 
   // # A user sees only their own active and paused records, without internal fields
   function owned(req) {
@@ -33,9 +51,11 @@ export function monitorRouter(Monitor, targets, Check, Incident) {
   }
   function view(monitor) {
     const { id, name, targetId, intervalSec, enabled, revision, createdAt, lastCheck } = monitor
-    const status = enabled && !approved.has(targetId) ? 'unknown' : displayStatus(monitor)
+    const status =
+      enabled && !monitor.url && !approved.has(targetId) ? 'unknown' : displayStatus(monitor)
     return {
       id,
+      ...(monitor.url && { url: monitor.url, kind: monitor.kind }),
       name,
       targetId,
       intervalSec,
@@ -57,12 +77,23 @@ export function monitorRouter(Monitor, targets, Check, Incident) {
   })
 
   // # The unique index also handles two simultaneous submissions
-  router.post('/monitors', validate(createBody), async (req, res) => {
-    if (!approved.has(req.body.targetId)) {
+  router.post('/monitors', limitCreates, validate(createBody), async (req, res) => {
+    let fields = req.body
+    if (fields.url) {
+      const target = await customTarget(fields.url)
+      if (!target)
+        return fail(
+          res,
+          400,
+          'INVALID_URL',
+          'Enter a public HTTPS domain or URL without credentials, a custom port, query or fragment.',
+        )
+      fields = { ...fields, ...target }
+    } else if (!approved.has(fields.targetId)) {
       return fail(res, 400, 'INVALID_TARGET', 'Choose an approved endpoint.')
     }
     try {
-      const monitor = await Monitor.create(newMonitor(req.user.id, req.body, new Date()))
+      const monitor = await Monitor.create(newMonitor(req.user.id, fields, new Date()))
       res.status(201).json({ monitor: view(monitor) })
     } catch (error) {
       if (error.code !== 11000) throw error
@@ -118,7 +149,10 @@ export function monitorRouter(Monitor, targets, Check, Incident) {
     const conflict = () =>
       fail(res, 412, 'STALE_MONITOR', 'This monitor changed. Refresh and try again.')
     if (expected !== undefined && expected !== `"${current.revision}"`) return conflict()
-    if (!archive && req.body.enabled === true && !approved.has(current.targetId)) {
+    if (!archive && current.url && req.body.intervalSec && req.body.intervalSec !== 300) {
+      return fail(res, 400, 'INVALID_INTERVAL', 'Custom monitors run every 5 minutes.')
+    }
+    if (!archive && req.body.enabled === true && !current.url && !approved.has(current.targetId)) {
       return fail(res, 400, 'INVALID_TARGET', 'This endpoint is no longer available.')
     }
     const changes = monitorChanges(current, archive ? {} : req.body, new Date(), archive)

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
+import dns from 'node:dns/promises'
 import test from 'node:test'
 import request from 'supertest'
 import { readTargets } from '../src/config/targets.js'
@@ -9,6 +10,36 @@ import { fixture } from './support/fixture.js'
 const root = '/api/v1/monitors'
 const targets = [{ id: 'store', label: 'Store', url: 'https://example.com/private-path' }]
 const monitor = { name: 'Shop', targetId: 'store', intervalSec: 60 }
+
+test('custom monitors normalize HTTPS, stay private and keep a five-minute cadence', async (t) => {
+  const { account, records } = setup()
+  const client = await account()
+  const other = await account('Mira')
+  const resolve = t.mock.method(dns, 'lookup', async () => [{ address: '8.8.8.8', family: 4 }])
+  const input = { name: 'Shop API', kind: 'api', url: 'Store.Example.com/health' }
+  const { body } = await client.post(root).send(input).expect(201)
+  assert.equal(body.monitor.url, 'https://store.example.com/health')
+  assert.equal(body.monitor.intervalSec, 300)
+  assert.equal(body.monitor.kind, 'api')
+  const path = root + '/' + body.monitor.id
+  await client
+    .post(root)
+    .send({ ...input, url: body.monitor.url })
+    .expect(409)
+  await other.get(path).expect(404)
+  await other.get(root).expect(200, { monitors: [] })
+  await client.patch(path).send({ url: 'https://other.example.com' }).expect(400)
+  await client.patch(path).send({ intervalSec: 60 }).expect(400)
+  await client.patch(path).send({ enabled: false }).expect(200)
+  await client.patch(path).send({ enabled: true }).expect(200)
+  assert.equal(records[0].enabled, true)
+  resolve.mock.mockImplementation(async () => [{ address: '10.0.0.1' }, { address: '8.8.8.8' }])
+  await client
+    .post(root)
+    .send({ ...input, url: 'mixed.example.com' })
+    .expect(400)
+  assert.equal(records.length, 1)
+})
 
 // # Match only the filters the router actually sends, including owner and revision
 function setup() {

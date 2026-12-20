@@ -2,22 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 
 // # Native dialogs keep keyboard focus inside and support Escape to cancel
-export function MonitorDialog({
-  action,
-  monitor,
-  target,
-  label,
-  available,
-  busy,
-  onClose,
-  onSave,
-  error,
-}) {
+export function MonitorDialog({ action, monitor, target, label, busy, onClose, onSave, error }) {
   const dialog = useRef(null)
   const initialFocus = useRef(null)
   const [invalid, setInvalid] = useState('')
   const [name, setName] = useState(monitor?.name ?? target?.label ?? '')
-  const [customName, setCustomName] = useState(!target)
+  const [kind, setKind] = useState(monitor?.kind ?? 'website')
+  const custom = monitor ? Boolean(monitor.url) : !target
   const archive = action === 'archive'
   const title = { add: 'Add monitor', edit: 'Edit monitor', archive: 'Archive monitor?' }[action]
   useEffect(() => {
@@ -38,8 +29,12 @@ export function MonitorDialog({
       event.currentTarget.elements.name.focus()
       return
     }
-    const fields = { name, intervalSec: Number(form.get('intervalSec')) }
-    if (!monitor) fields.targetId = form.get('targetId')
+    const fields = { name, intervalSec: custom ? 300 : Number(form.get('intervalSec')) }
+    if (!monitor && target) fields.targetId = target.id
+    if (!monitor && custom) {
+      fields.kind = kind
+      fields.url = form.get('url').trim()
+    }
     onSave(fields)
   }
 
@@ -80,55 +75,81 @@ export function MonitorDialog({
                 aria-invalid={Boolean(invalid)}
                 onChange={(event) => {
                   setName(event.target.value)
-                  setCustomName(true)
                   setInvalid('')
                 }}
               />
             </div>
-            <div className="field">
-              <label htmlFor="target">Endpoint</label>
-              {monitor ? (
-                <input id="target" readOnly value={label ?? 'Endpoint unavailable'} />
-              ) : (
-                <select
-                  id="target"
-                  name="targetId"
-                  required
-                  defaultValue={target?.id ?? available[0].id}
-                  onChange={(event) => {
-                    // Keep the suggested name in sync until the user types their own.
-                    if (!customName) setName(event.target.selectedOptions[0].text)
-                  }}
-                >
-                  {available.map(({ id, label }) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
+            {custom && !monitor && (
+              <fieldset>
+                <legend>Monitor type</legend>
+                <div>
+                  {['website', 'api'].map((type) => (
+                    <label key={type}>
+                      <input
+                        type="radio"
+                        name="kind"
+                        value={type}
+                        checked={kind === type}
+                        onChange={() => setKind(type)}
+                      />
+                      {type === 'website' ? 'Website' : 'API'}
+                    </label>
                   ))}
-                </select>
+                </div>
+              </fieldset>
+            )}
+            <div className="field">
+              <label htmlFor="target">
+                {custom ? (kind === 'api' ? 'API health URL' : 'Website URL') : 'Endpoint'}
+              </label>
+              {custom && !monitor ? (
+                <input
+                  id="target"
+                  name="url"
+                  inputMode="url"
+                  required
+                  maxLength={2048}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby="url-help"
+                  placeholder={kind === 'api' ? 'https://api.example.com/health' : 'example.com'}
+                />
+              ) : (
+                <input
+                  id="target"
+                  readOnly
+                  value={monitor?.url ?? target?.label ?? label ?? 'Endpoint unavailable'}
+                />
               )}
-              <p className="hint">
+              <p className="hint" id="url-help">
                 {monitor
-                  ? 'Create a new monitor to track a different endpoint.'
-                  : 'Only approved endpoints without a monitor are listed.'}
+                  ? 'Create a new monitor to change the destination.'
+                  : custom
+                    ? 'Use a public HTTPS address you control. Leave out passwords, API keys and query strings.'
+                    : 'This endpoint is configured by PulseWatch.'}
               </p>
             </div>
-            <fieldset>
-              <legend>Check interval</legend>
-              <div>
-                {[60, 300].map((seconds) => (
-                  <label key={seconds}>
-                    <input
-                      type="radio"
-                      name="intervalSec"
-                      value={seconds}
-                      defaultChecked={(monitor?.intervalSec ?? 60) === seconds}
-                    />
-                    {seconds === 60 ? '1 minute' : '5 minutes'}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            {custom ? (
+              <p className="hint">Every 5 minutes · HTTPS GET · A 2xx response counts as up.</p>
+            ) : (
+              <fieldset>
+                <legend>Check interval</legend>
+                <div>
+                  {[60, 300].map((seconds) => (
+                    <label key={seconds}>
+                      <input
+                        type="radio"
+                        name="intervalSec"
+                        value={seconds}
+                        defaultChecked={(monitor?.intervalSec ?? 300) === seconds}
+                      />
+                      {seconds === 60 ? '1 minute' : '5 minutes'}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
           </>
         )}
         {(invalid || error) && (

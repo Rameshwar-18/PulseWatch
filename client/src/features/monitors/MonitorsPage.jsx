@@ -91,7 +91,9 @@ function MonitorWorkspace({ model, overview, title, filters, setFilters }) {
     ? monitors.slice(0, 5)
     : monitors.filter((m) => {
         const matches = filter === 'All' || (filter === 'Enabled') === m.enabled
-        return matches && [m.name, labels.get(m.targetId)].join(' ').toLowerCase().includes(query)
+        return (
+          matches && [m.name, m.url, labels.get(m.targetId)].join(' ').toLowerCase().includes(query)
+        )
       })
 
   function changeFilters(nextFilter, nextSearch) {
@@ -101,8 +103,7 @@ function MonitorWorkspace({ model, overview, title, filters, setFilters }) {
 
   function show(action, monitor, target) {
     setFeedback(null)
-    // Preserve the endpoint choices while the open form is being filled.
-    setDialog(action ? { action, monitor, target, available } : null)
+    setDialog(action ? { action, monitor, target } : null)
   }
 
   async function submit(fields) {
@@ -151,12 +152,10 @@ function MonitorWorkspace({ model, overview, title, filters, setFilters }) {
           >
             <RefreshCw size={17} />
           </button>
-          {available.length > 0 && (
-            <button className="primary" disabled={busy} onClick={() => show('add')}>
-              <Plus size={18} />
-              Add monitor
-            </button>
-          )}
+          <button className="primary" disabled={busy} onClick={() => show('add')}>
+            <Plus size={18} />
+            Add monitor
+          </button>
         </div>
       </div>
 
@@ -226,7 +225,7 @@ function MonitorWorkspace({ model, overview, title, filters, setFilters }) {
                   <MonitorRow
                     key={monitor.id}
                     monitor={monitor}
-                    label={labels.get(monitor.targetId)}
+                    label={monitor.url ?? labels.get(monitor.targetId)}
                     busy={busy}
                     show={show}
                     toggle={toggle}
@@ -239,12 +238,6 @@ function MonitorWorkspace({ model, overview, title, filters, setFilters }) {
               <p>No monitors match these filters.</p>
               <button onClick={() => changeFilters('All', '')}>Clear filters</button>
             </div>
-          )}
-          {!overview && targets.length > 0 && !available.length && (
-            <p className="catalog-note">
-              <Check size={16} />
-              All available endpoints have a monitor.
-            </p>
           )}
         </section>
       )}
@@ -296,7 +289,7 @@ function EndpointList({ available, show }) {
     return (
       <section className="monitor-panel list-message">
         <h2>No endpoints configured</h2>
-        <p>Ask the server operator to configure an approved endpoint.</p>
+        <p>Choose Add monitor to check your website or API.</p>
       </section>
     )
   return (
@@ -304,7 +297,7 @@ function EndpointList({ available, show }) {
       <div className="panel-heading">
         <div>
           <h2>Available endpoints</h2>
-          <p>Choose an endpoint to set up your first monitor.</p>
+          <p>Use Add monitor for your own URL, or try a built-in endpoint below.</p>
         </div>
       </div>
       <ul className="endpoints">
@@ -363,7 +356,13 @@ function MonitorRow({ monitor, label, busy, show, toggle }) {
             >
               <strong>{name}</strong> <ChartNoAxesCombined size={16} aria-hidden="true" />
             </Link>
-            {name !== label && <p>{label ?? 'Endpoint unavailable'}</p>}
+            {monitor.url ? (
+              <p className="monitor-url" title={monitor.url}>
+                {monitor.kind === 'api' ? 'API' : 'Website'} · {monitor.url}
+              </p>
+            ) : (
+              name !== label && <p>{label ?? 'Endpoint unavailable'}</p>
+            )}
             <p>24h success · {monitor.success24h == null ? 'No data' : monitor.success24h + '%'}</p>
             <CheckSummary check={lastCheck} />
           </div>

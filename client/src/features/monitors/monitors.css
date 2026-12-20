@@ -547,6 +547,10 @@
 .dialog-title h2 {
   font-size: 1.55rem;
 }
+.monitor-name .monitor-url {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .monitor-dialog .field input,
 .monitor-dialog select {
   appearance: auto;

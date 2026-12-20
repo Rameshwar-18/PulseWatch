@@ -12,7 +12,15 @@ export function workerStore(database, Monitor, Check, targetIds, Incident, alert
       {
         enabled: true,
         archivedAt: null,
-        targetId: { $in: targetIds },
+        // # Reserve the url: prefix for server-validated custom targets.
+        $and: [
+          {
+            $or: [
+              { targetId: { $in: targetIds } },
+              { targetId: /^url:/, url: { $type: 'string' } },
+            ],
+          },
+        ],
         nextCheckAt: { $type: 'date', $lte: now },
         $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
       },

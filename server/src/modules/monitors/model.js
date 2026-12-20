@@ -6,6 +6,9 @@ const monitorSchema = new Schema(
   {
     ownerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, immutable: true },
     targetId: { type: String, required: true, immutable: true },
+    // # Only custom monitors have a URL. Keep it private to the owner.
+    url: { type: String, immutable: true, maxlength: 2048 },
+    kind: { type: String, immutable: true, enum: ['website', 'api'] },
     name: { type: String, required: true, trim: true, maxlength: 80 },
     intervalSec: { type: Number, required: true, enum: [60, 300] },
     enabled: { type: Boolean, required: true, default: true },

@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import { publicUrl } from './customTarget.js'
 
 // # Keep outbound requests outside MongoDB transactions. A worker error is
 // missing evidence, not a failure of the monitored service.
@@ -6,7 +7,9 @@ export async function runCheck(job, { store, targets, probe, now }) {
   const startedAt = now()
   let result
   try {
-    const target = targets.get(job.targetId)
+    const target = job.targetId.startsWith('url:')
+      ? job.url && publicUrl(job.url) === job.url && { id: job.targetId, url: job.url }
+      : targets.get(job.targetId)
     result = target ? await probe(target) : { outcome: 'missed', errorCode: 'BLOCKED' }
   } catch {
     result = { outcome: 'missed', errorCode: 'INTERNAL' }
