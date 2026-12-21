@@ -1,6 +1,6 @@
 # PulseWatch
 
-**[Open PulseWatch](https://pulsewatch-topaz.vercel.app/login) · [Download the 68-second demo (MP4)](https://github.com/Rameshwar-18/PulseWatch/raw/refs/heads/main/docs/demo/pulsewatch.mp4) · [Run locally](#run-locally) · [Code0 review](#development-with-code0)**
+**[Open PulseWatch](https://pulsewatch-topaz.vercel.app/login) · [Download the 72-second narrated demo (MP4)](https://github.com/Rameshwar-18/PulseWatch/raw/refs/heads/main/docs/demo/pulsewatch.mp4) · [Run locally](#run-locally) · [Code0 review](#development-with-code0)**
 
 A storefront can load while its checkout API is down. PulseWatch checks each endpoint separately, shows when the problem began and records the first successful response after the outage. Teams can share a public status page while keeping their URLs and diagnostics private.
 

@@ -206,7 +206,7 @@ Protect the final review block. Cut optional alerts, hosted deployment or extra 
 
 - [x] Deploy React and Express on one [Vercel domain](https://pulsewatch-topaz.vercel.app/). Verify the built assets, MongoDB readiness and signed-out access to a protected route.
 - [ ] Confirm recurring production checks with the browser closed. The [workflow](https://github.com/Rameshwar-18/PulseWatch/actions/workflows/monitor.yml) passed on push. Confirm a run with the `schedule` event and a new check in monitor history.
-- [x] Record the [68-second walkthrough](demo/pulsewatch.mp4) with accelerated, simulated checks. It shows an HTTP 200, two HTTP 503s, one incident, recovery and the public page.
+- [x] Record the [72-second narrated walkthrough](demo/pulsewatch.mp4) with accelerated, simulated checks. It shows an HTTP 200, two HTTP 503s, one incident, recovery and the public page.
 - [x] Document setup, architecture, features, limitations, screenshots and five Code0 reviews in the [README](../README.md).
 - [x] Check tracked history for common credential patterns, confirm anonymous GitHub access and run the test suites from a clean clone. Node.js 22.19.0, npm 10.9.3 and Chrome passed 65 unit tests, four worker integration tests, three Vercel tests and one browser test.
 - [ ] Submit the repository and demo link using the confirmed channel before the deadline. The email's submission field is a placeholder, so confirm the destination early.
